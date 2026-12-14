@@ -1,0 +1,48 @@
+
+name: TECHNOVA AI Android APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: ''
+
+      - name: Extract TECHNOVA AI source
+        run: |
+          mkdir -p work
+          unzip source/TECHNOVA-AI-Android-APK-Integrated-Source.zip -d work
+          echo "PROJECT_DIR=$GITHUB_WORKSPACE/work/TECHNOVA-AI-2.0" >> "$GITHUB_ENV"
+
+      - name: Build Android debug APK
+        working-directory: ${{ env.PROJECT_DIR }}/frontend
+        env:
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
+        run: |
+          npm install
+          npm run build
+          npx cap add android
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TECHNOVA-AI-Android-debug-APK
+          path: work/TECHNOVA-AI-2.0/frontend/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
